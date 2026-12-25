@@ -1,10 +1,10 @@
 # 🐘 PostgreSQL Performance Troubleshooting Scripts
 
-> **35 SQL and Python scripts for diagnosing PostgreSQL performance problems**
+> **27 SQL and Python scripts for diagnosing PostgreSQL performance problems**
 
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20|%2018-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Scripts](https://img.shields.io/badge/Scripts-35-brightgreen?style=for-the-badge)]()
+[![Scripts](https://img.shields.io/badge/Scripts-27-brightgreen?style=for-the-badge)]()
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=for-the-badge)](CONTRIBUTING.md)
 [![Maintained](https://img.shields.io/badge/Maintained-Yes-green.svg?style=for-the-badge)]()
 
@@ -29,10 +29,10 @@
 
 ## Overview
 
-This repository holds **35 scripts** for Database Administrators, Performance Engineers, and Site Reliability Engineers who run PostgreSQL:
+This repository holds **27 scripts** for Database Administrators, Performance Engineers, and Site Reliability Engineers who run PostgreSQL:
 
 - **15 SQL scripts in `scripts/`**, sorted into 10 categories. Each one has a header with its purpose, output columns and notes.
-- **20 older scripts in the top folder** (16 SQL, 4 Python), kept for reference. They have no standard header, and not all of them run on current PostgreSQL versions.
+- **12 older scripts in the top folder** (8 SQL, 4 Python), kept for reference. They have no standard header. The SQL ones ran without errors on the versions below. The Python ones have not been tested.
 
 The scripts in `scripts/` only read data. We ran them on PostgreSQL 16.16 and 18.7 in December 2026, and the index below shows the result for each one. PostgreSQL 15 and 17 were not part of that test. Test on your own system before you use any script in production.
 
@@ -96,23 +96,15 @@ Troubleshooting-PostgreSQL-Performance/
 │   └── 10_wait_events_statistics/  # 1 script
 ├── PSQL-Top-Idx.py
 ├── PostgreSQL-slow-log-analyzer.py
-├── detect_blocking_queries.sql
 ├── long-running-queries.sql
 ├── pg-avg-queue-length.sql
-├── pg-block.sql
 ├── pg-del-diskIO.sql
-├── pg-forecast-cpu.sql
 ├── pg-lock-time.sql
-├── pg-queries-mutex.sql
-├── pg-query-forensics.sql
 ├── pg-session-activities.sql
 ├── pg-thread-perf.py
 ├── pg_activities_blocks.sql
 ├── pg_deadlock_detect.sql
-├── pg_disk_stat.sql
 ├── pg_query_mutex_contention.sql
-├── pg_wait_resource.sql
-├── postgres-bgwrtr-ckpt.sql
 └── top-sql.py
 ```
 
@@ -125,7 +117,7 @@ Troubleshooting-PostgreSQL-Performance/
 | # | Script | Description | Runs on (tested) |
 |---|--------|-------------|------------------|
 | 01 | [`query_forensics.sql`](scripts/01_query_performance/query_forensics.sql) | Active queries with their locks, blockers, waits and pg_stat_statements figures | 16, 18 |
-| 02 | [`top_io_queries.sql`](scripts/01_query_performance/top_io_queries.sql) | Top 20 queries by physical and logical I/O reads | 16 only: a column it uses was renamed in PostgreSQL 17 |
+| 02 | [`top_io_queries.sql`](scripts/01_query_performance/top_io_queries.sql) | Top 20 queries by physical and logical I/O reads | 16, 18 |
 | 03 | [`top_slow_queries.sql`](scripts/01_query_performance/top_slow_queries.sql) | Top 25 slowest queries by total execution time from pg_stat_statements | 16, 18 |
 
 ### 02 · Index Analysis (1 script)
@@ -164,14 +156,14 @@ Troubleshooting-PostgreSQL-Performance/
 
 | # | Script | Description | Runs on (tested) |
 |---|--------|-------------|------------------|
-| 11 | [`bgwriter_checkpoint_stats.sql`](scripts/07_io_storage/bgwriter_checkpoint_stats.sql) | Background writer and checkpoint statistics with tuning hints | 16 only: checkpoint columns moved to `pg_stat_checkpointer` in PostgreSQL 17 |
-| 12 | [`pg15_io_stats.sql`](scripts/07_io_storage/pg15_io_stats.sql) | pg_stat_io view: detailed I/O accounting. The view exists from PostgreSQL 16 | 16. On 18 the first section fails |
+| 11 | [`bgwriter_checkpoint_stats.sql`](scripts/07_io_storage/bgwriter_checkpoint_stats.sql) | Background writer and checkpoint statistics with tuning hints | 16, 18 |
+| 12 | [`pg15_io_stats.sql`](scripts/07_io_storage/pg15_io_stats.sql) | pg_stat_io view: detailed I/O accounting. The view exists from PostgreSQL 16 | 16, 18 |
 
 ### 08 · Memory & Caching (1 script)
 
 | # | Script | Description | Runs on (tested) |
 |---|--------|-------------|------------------|
-| 13 | [`cache_hit_rate_global.sql`](scripts/08_memory_caching/cache_hit_rate_global.sql) | Global and per-database buffer cache hit ratios | 16, 18. The `shared_buffers` section fails on both |
+| 13 | [`cache_hit_rate_global.sql`](scripts/08_memory_caching/cache_hit_rate_global.sql) | Global and per-database buffer cache hit ratios | 16, 18 |
 
 ### 09 · Autovacuum & Maintenance (1 script)
 
