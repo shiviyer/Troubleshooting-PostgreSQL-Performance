@@ -41,8 +41,13 @@
 -- PG_VERSION:  15, 16, 17, 18
 -- Author:      Shiv Iyer
 -- Repository:  https://github.com/shiviyer/Troubleshooting-PostgreSQL-Performance
--- Last Updated: 2025-01
+-- Last Updated: 2026-12
 -- ============================================================
+
+-- PostgreSQL 17 renamed blk_read_time to shared_blk_read_time
+SELECT CASE WHEN current_setting('server_version_num')::int >= 170000
+            THEN 'shared_blk_read_time' ELSE 'blk_read_time' END AS read_time_col
+\gset
 
 SELECT
     row_number() OVER (ORDER BY shared_blks_read DESC) AS rank,
@@ -52,9 +57,9 @@ SELECT
         100.0 * shared_blks_read
         / NULLIF(shared_blks_read + shared_blks_hit, 0), 2
     )                                                AS blk_read_pct,
-    round(blk_read_time::numeric / 1000, 2)          AS read_time_sec,
+    round(:"read_time_col"::numeric / 1000, 2)       AS read_time_sec,
     calls,
-    round(blk_read_time::numeric / NULLIF(calls, 0), 2)
+    round(:"read_time_col"::numeric / NULLIF(calls, 0), 2)
                                                      AS avg_io_ms,
     round(total_exec_time::numeric / 1000, 2)        AS total_time_sec,
     round(rows::numeric / NULLIF(calls, 0), 1)       AS rows_per_call,
