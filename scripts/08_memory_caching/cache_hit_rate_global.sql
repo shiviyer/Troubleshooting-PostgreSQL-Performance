@@ -37,17 +37,12 @@
 --   - Global hit rate < 99% on OLAP/data warehouse: expected; analyze query plans.
 --   - Newly restarted servers will show low hit rates until the buffer pool warms up.
 --   - Use pg_buffercache extension for real-time buffer occupancy analysis.
---   - Use pg15_io_stats.sql for per-backend-type breakdown (PG15+).
---
--- Related Scripts:
---   - shared_buffer_usage.sql          — pg_buffercache breakdown
---   - table_cache_hit_rate.sql         — Per-table cache hit rates
---   - pg_buffercache_top_relations.sql — Top relations in shared_buffers
+--   - Use pg15_io_stats.sql for per-backend-type breakdown (PG16+).
 --
 -- PG_VERSION:  15, 16, 17, 18
 -- Author:      Shiv Iyer
 -- Repository:  https://github.com/shiviyer/Troubleshooting-PostgreSQL-Performance
--- Last Updated: 2025-01
+-- Last Updated: 2026-12
 -- ============================================================
 
 -- Section 1: Global cache hit rate
@@ -100,6 +95,6 @@ SELECT 'SHARED_BUFFERS CONFIGURATION' AS section;
 SELECT
     current_setting('shared_buffers')               AS shared_buffers,
     pg_size_pretty(
-        current_setting('shared_buffers')::text::bigint * 8192
+        pg_size_bytes(current_setting('shared_buffers'))
     )                                               AS shared_buffers_size,
     current_setting('effective_cache_size')         AS effective_cache_size;
