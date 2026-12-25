@@ -101,7 +101,6 @@ Troubleshooting-PostgreSQL-Performance/
     ├── PSQL-Top-Idx.py
     ├── PostgreSQL-slow-log-analyzer.py
     ├── pg-thread-perf.py
-    ├── psql-cache-trash.py
     └── top-sql.py
 ```
 
