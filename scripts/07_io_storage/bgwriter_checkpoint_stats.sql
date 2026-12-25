@@ -12,21 +12,23 @@
 -- Output Sections:
 --   Section 1: pg_stat_bgwriter — checkpoint and background write statistics
 --   Section 2: Checkpoint configuration settings
---   Section 3: Analysis and tuning recommendations
 --
 -- Key Metrics Explained:
 --   checkpoints_timed   - Checkpoints triggered by checkpoint_timeout (GOOD)
---   checkpoints_req     - Checkpoints triggered by checkpoint_completion_target
---                         being exceeded (BAD — too much WAL, increase max_wal_size)
+--   checkpoints_req     - Checkpoints requested early, mostly because WAL reached
+--                         max_wal_size (BAD — increase max_wal_size)
 --   buffers_checkpoint  - Dirty pages written BY checkpoint process
 --   buffers_clean       - Dirty pages written BY background writer
 --   buffers_backend     - Dirty pages written BY BACKEND (WORST — means checkpoint
 --                         is behind and backend had to flush directly to disk)
+--                         PostgreSQL 15-16 only
+--   client_backend_writes - Write operations by client backends, from pg_stat_io.
+--                         PostgreSQL 17+ (replaces buffers_backend)
 --   maxwritten_clean    - How often bgwriter hit bgwriter_lru_maxpages limit
 --
 -- Dependencies:
 --   - pg_stat_bgwriter (always available)
---   - Note: In PG16+, checkpointer stats moved to pg_stat_checkpointer
+--   - PG17+ also uses pg_stat_checkpointer and pg_stat_io
 --
 -- Notes:
 --   - READ-ONLY. Safe for production use.
@@ -36,16 +38,41 @@
 --   - Reset with: SELECT pg_stat_reset_shared('bgwriter');
 --
 -- PG_VERSION:  15, 16, 17, 18
--- Note:        PG16+ has pg_stat_checkpointer for checkpoint stats; pg_stat_bgwriter
---              retains bgwriter-specific stats. This script handles both versions.
+-- Note:        PG17 moved checkpoint stats to pg_stat_checkpointer; pg_stat_bgwriter
+--              retains bgwriter-specific stats. This script handles both layouts.
 -- Author:      Shiv Iyer
 -- Repository:  https://github.com/shiviyer/Troubleshooting-PostgreSQL-Performance
--- Last Updated: 2025-01
+-- Last Updated: 2026-12
 -- ============================================================
 
 -- Section 1: Background writer and checkpoint statistics
 SELECT 'BGWRITER / CHECKPOINT STATISTICS' AS section;
 
+SELECT current_setting('server_version_num')::int >= 170000 AS is_pg17
+\gset
+\if :is_pg17
+SELECT
+    c.num_timed                                      AS checkpoints_timed,
+    c.num_requested                                  AS checkpoints_req,
+    round(
+        100.0 * c.num_requested
+        / NULLIF(c.num_timed + c.num_requested, 0), 1
+    )                                                AS forced_checkpoint_pct,
+    c.write_time                                     AS checkpoint_write_time,
+    c.sync_time                                      AS checkpoint_sync_time,
+    c.buffers_written                                AS buffers_checkpoint,
+    b.buffers_clean,
+    (SELECT sum(writes)
+     FROM pg_stat_io
+     WHERE backend_type = 'client backend'
+       AND object = 'relation')                      AS client_backend_writes,
+    b.maxwritten_clean,
+    b.buffers_alloc,
+    c.stats_reset,
+    now() - c.stats_reset                            AS time_since_reset
+FROM pg_stat_checkpointer c
+CROSS JOIN pg_stat_bgwriter b;
+\else
 SELECT
     -- Checkpoint stats
     checkpoints_timed,
@@ -71,6 +98,7 @@ SELECT
     stats_reset,
     now() - stats_reset                              AS time_since_reset
 FROM pg_stat_bgwriter;
+\endif
 
 -- Section 2: Checkpoint configuration
 SELECT '---' AS section;
@@ -92,12 +120,3 @@ WHERE name IN (
     'full_page_writes'
 )
 ORDER BY name;
-
--- Section 3: PG16+ checkpointer view (if available)
--- Note: This block is only executed on PG16+
-DO $$
-BEGIN
-  IF current_setting('server_version_num')::int >= 160000 THEN
-    RAISE NOTICE 'PG16+ detected. Use pg_stat_checkpointer for checkpoint-specific stats.';
-  END IF;
-END $$;
